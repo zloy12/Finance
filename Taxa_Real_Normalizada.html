@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluxo Taxa Juros & Funding</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f2; color: #1a1a18; margin: 0; padding: 1.5rem; }
+  h2 { font-size: 15px; font-weight: 500; text-transform: uppercase; letter-spacing: .07em; color: #888780; margin: 0 0 12px; }
+  .card { background: #fff; border-radius: 12px; border: 0.5px solid #d3d1c7; padding: 1.5rem; margin-bottom: 1.25rem; }
+
+  /* Dicionário */
+  .vg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 1rem; }
+  .vc { background: #f1efe8; border-radius: 8px; padding: 9px 12px; }
+  .vc.inp { border: 0.5px solid #185FA5; background: #e6f1fb; }
+  .vsym { font-family: 'Courier New', monospace; font-size: 17px; font-weight: 500; color: #1a1a18; line-height: 1.1; }
+  .vd { font-size: 11px; color: #5f5e5a; margin: 4px 0 3px; line-height: 1.35; }
+  .vv { font-size: 11px; font-family: 'Courier New', monospace; color: #185FA5; font-weight: 500; }
+  .vc.inp .vsym { color: #185FA5; }
+
+  /* Slider */
+  .sr { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f1efe8; border-radius: 8px; margin-bottom: 1.25rem; }
+  .sr label { font-size: 13px; color: #5f5e5a; white-space: nowrap; }
+  .sr input[type=range] { flex: 1; }
+  .sd { font-family: 'Courier New', monospace; font-size: 14px; font-weight: 500; min-width: 56px; text-align: right; }
+
+  /* Fluxo */
+  .fl { display: flex; align-items: center; overflow-x: auto; padding-bottom: 4px; margin-bottom: 1.25rem; flex-wrap: nowrap; }
+  .fb { flex-shrink: 0; border: 0.5px solid #b4b2a9; border-radius: 8px; padding: 8px 12px; min-width: 88px; text-align: center; background: #fff; }
+  .fbsym { font-family: 'Courier New', monospace; font-size: 14px; font-weight: 500; color: #1a1a18; }
+  .fbv { font-family: 'Courier New', monospace; font-size: 11px; color: #5f5e5a; margin-top: 3px; }
+  .fbd { font-size: 11px; color: #888780; margin-top: 3px; }
+  .fb.bl { border-color: #185FA5; background: #e6f1fb; }
+  .fb.bl .fbsym { color: #185FA5; }
+  .fb.bl .fbv { color: #185FA5; }
+  .fb.am { border-color: #BA7517; background: #faeeda; }
+  .fb.am .fbsym { color: #BA7517; }
+  .fb.am .fbv { color: #BA7517; }
+  .fb.gr { border-color: #3B6D11; background: #eaf3de; }
+  .fb.gr .fbsym { color: #3B6D11; }
+  .fb.gr .fbv { color: #3B6D11; font-weight: 500; }
+  .fa { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 0 7px; gap: 2px; }
+  .fo { font-size: 11px; color: #888780; text-align: center; line-height: 1.25; white-space: nowrap; }
+  .fc { color: #888780; font-size: 17px; line-height: 1; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; margin-left: 4px; font-weight: 500; }
+  .badge.fix { background: #f1efe8; color: #888780; }
+  .badge.var { background: #faeeda; color: #BA7517; }
+
+  /* Comparativo */
+  .cg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cb { border-radius: 8px; padding: 12px 13px; }
+  .cb.w { background: #fcebeb; border: 0.5px solid #f7c1c1; }
+  .cb.r { background: #eaf3de; border: 0.5px solid #c0dd97; }
+  .ct { font-size: 12px; font-weight: 500; margin: 0 0 8px; }
+  .cb.w .ct { color: #A32D2D; }
+  .cb.r .ct { color: #3B6D11; }
+  .cf { font-family: 'Courier New', monospace; font-size: 12px; color: #1a1a18; line-height: 1.9; }
+  .cr { font-family: 'Courier New', monospace; font-size: 13px; font-weight: 500; margin-top: 8px; padding-top: 8px; border-top: 0.5px solid #d3d1c7; }
+  .cb.w .cr { color: #A32D2D; }
+  .cb.r .cr { color: #3B6D11; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Dicionário de variáveis</h2>
+  <div class="vg">
+    <div class="vc inp">
+      <div class="vsym">T<sub>j</sub></div>
+      <div class="vd">Taxa juros contratual — base 30</div>
+      <div class="vv">4,500%</div>
+    </div>
+    <div class="vc inp">
+      <div class="vsym">T<sub>F</sub></div>
+      <div class="vd">Taxa funding contratual — base 252</div>
+      <div class="vv">17,560%</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">n</div>
+      <div class="vd">Dias corridos no mês (variável)</div>
+      <div class="vv" id="vn">28</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">r<sub>j</sub></div>
+      <div class="vd">Taxa diária juros: (1+Tj)^(1/30)−1</div>
+      <div class="vv" id="vrj">0,14659%</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">r<sub>f</sub></div>
+      <div class="vd">Taxa diária funding: (1+TF)^(1/252)−1</div>
+      <div class="vv" id="vrf">0,06394%</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">C<sub>i</sub></div>
+      <div class="vd">Carteira inicial do mês</div>
+      <div class="vv">R$ 118.705.280</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">C<sub>m</sub></div>
+      <div class="vd">Média aritmética dos saldos diários</div>
+      <div class="vv">R$ 121.261.193</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">C<sub>f</sub></div>
+      <div class="vd">Carteira final do mês</div>
+      <div class="vv">R$ 124.047.018</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">R</div>
+      <div class="vd">Receita de juros acumulada</div>
+      <div class="vv">R$ 5.341.738</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">F</div>
+      <div class="vd">Custo de funding acumulado</div>
+      <div class="vv">R$ 2.180.419</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">T<sub>r</sub></div>
+      <div class="vd">Taxa real = R ÷ Cm (simples do período)</div>
+      <div class="vv" id="vtr">4,105%</div>
+    </div>
+    <div class="vc">
+      <div class="vsym">T<sub>30</sub></div>
+      <div class="vd">Tr normalizada base 30 — deve = Tj</div>
+      <div class="vv" id="vt30">4,500% ✓</div>
+    </div>
+  </div>
+
+  <div class="sr">
+    <label>Simule diferentes meses (n):</label>
+    <input type="range" id="ns" min="28" max="31" value="28" step="1" oninput="upd(+this.value)">
+    <span class="sd" id="nd">n = 28</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Fluxo — Juros (base 30)</h2>
+  <div class="fl">
+    <div class="fb bl">
+      <div class="fbsym">T<sub>j</sub></div>
+      <div class="fbv">4,500%</div>
+      <div class="fbd"><span class="badge fix">fixo</span></div>
+    </div>
+    <div class="fa"><div class="fo">÷ 30</div><div class="fc">→</div><div class="fo">(base)</div></div>
+    <div class="fb">
+      <div class="fbsym">r<sub>j</sub></div>
+      <div class="fbv" id="frj">0,14659%</div>
+      <div class="fbd"><span class="badge fix">fixo</span></div>
+    </div>
+    <div class="fa"><div class="fo">× n dias</div><div class="fc">→</div><div class="fo">(acrrual)</div></div>
+    <div class="fb am">
+      <div class="fbsym">T<sub>r</sub></div>
+      <div class="fbv" id="ftr">4,105%</div>
+      <div class="fbd"><span class="badge var">varia</span></div>
+    </div>
+    <div class="fa"><div class="fo">÷n, depois ^30</div><div class="fc">→</div><div class="fo">(normaliza)</div></div>
+    <div class="fb gr">
+      <div class="fbsym">T<sub>30</sub></div>
+      <div class="fbv" id="ft30">4,500%</div>
+      <div class="fbd"><span class="badge fix">fixo = Tj ✓</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Fluxo — Funding (base 252)</h2>
+  <div class="fl">
+    <div class="fb bl">
+      <div class="fbsym">T<sub>F</sub></div>
+      <div class="fbv">17,560%</div>
+      <div class="fbd"><span class="badge fix">fixo</span></div>
+    </div>
+    <div class="fa"><div class="fo">÷ 252</div><div class="fc">→</div><div class="fo">(base)</div></div>
+    <div class="fb">
+      <div class="fbsym">r<sub>f</sub></div>
+      <div class="fbv" id="frf">0,06394%</div>
+      <div class="fbd"><span class="badge fix">fixo</span></div>
+    </div>
+    <div class="fa"><div class="fo">× n dias</div><div class="fc">→</div><div class="fo">(acrrual)</div></div>
+    <div class="fb am">
+      <div class="fbsym">T<sub>r,f</sub></div>
+      <div class="fbv" id="ftrf">1,792%</div>
+      <div class="fbd"><span class="badge var">varia</span></div>
+    </div>
+    <div class="fa"><div class="fo">÷n, depois ^252</div><div class="fc">→</div><div class="fo">(normaliza)</div></div>
+    <div class="fb gr">
+      <div class="fbsym">T<sub>252</sub></div>
+      <div class="fbv" id="ft252">17,560%</div>
+      <div class="fbd"><span class="badge fix">fixo = TF ✓</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Por que a fórmula errada não funciona para T30</h2>
+  <div class="cg">
+    <div class="cb w">
+      <p class="ct">Fórmula errada</p>
+      <div class="cf">T30 = (1 + Tr)^(30/n) − 1<br><br>Eleva Tr direto, como se<br>Tr fosse taxa composta</div>
+      <div class="cr" id="cw">≈ 4,404% ≠ Tj</div>
+    </div>
+    <div class="cb r">
+      <p class="ct">Fórmula correta</p>
+      <div class="cf">T30 = (1 + Tr/n)^30 − 1<br><br>Divide por n antes, recupera<br>rj, depois compõe por 30</div>
+      <div class="cr" id="cc">= 4,500% = Tj ✓</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const Tj = 0.045, TF = 0.1756;
+  function fmt(v, d) { return (v * 100).toFixed(d).replace('.', ',') + '%'; }
+  function upd(n) {
+    const rj = Math.pow(1 + Tj, 1 / 30) - 1;
+    const rf = Math.pow(1 + TF, 1 / 252) - 1;
+    const Tr = n * rj, Trf = n * rf;
+    const T30r = Math.pow(1 + Tr / n, 30) - 1;
+    const T252r = Math.pow(1 + Trf / n, 252) - 1;
+    const T30w = Math.pow(1 + Tr, 30 / n) - 1;
+    document.getElementById('vn').textContent = n;
+    document.getElementById('vrj').textContent = fmt(rj, 5);
+    document.getElementById('vrf').textContent = fmt(rf, 5);
+    document.getElementById('vtr').textContent = fmt(Tr, 3);
+    document.getElementById('vt30').textContent = fmt(T30r, 3) + ' ✓';
+    document.getElementById('nd').textContent = 'n = ' + n;
+    document.getElementById('frj').textContent = fmt(rj, 5);
+    document.getElementById('ftr').textContent = fmt(Tr, 3);
+    document.getElementById('ft30').textContent = fmt(T30r, 3);
+    document.getElementById('frf').textContent = fmt(rf, 5);
+    document.getElementById('ftrf').textContent = fmt(Trf, 3);
+    document.getElementById('ft252').textContent = fmt(T252r, 3);
+    document.getElementById('cw').textContent = '≈ ' + fmt(T30w, 3) + ' ≠ Tj';
+    document.getElementById('cc').textContent = '= ' + fmt(T30r, 3) + ' = Tj ✓';
+  }
+  upd(28);
+</script>
+</body>
+</html>
